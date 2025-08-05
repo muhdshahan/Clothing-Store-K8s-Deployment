@@ -46,7 +46,7 @@ async def update(order_id: int, order: OrderUpdate, db: AsyncSession = Depends(g
     logger.info(f"Updating order {order_id}")
     # Only validate if user_id or item_id is being updated
     if order.user_id is not None:
-        await get_user_by_id(order.user_id)
+        await get_user_by_id(order.user_id,  user["token"])
     if order.item_id is not None:
         await get_item_by_id(order.item_id)
     updated = await update_order(db, order_id, order)
@@ -56,7 +56,7 @@ async def update(order_id: int, order: OrderUpdate, db: AsyncSession = Depends(g
 
 @router.delete("/{order_id}")
 async def delete(order_id: int, db: AsyncSession = Depends(get_db), user=Depends(get_current_user)):
-    order = await get_order_by_id(db, order_id)
+    order = await get_order_by_id(db, order_id, user["user_id"], user["role"])
     if not order or order.user_id != user["user_id"]:
         raise HTTPException(status_code=404, detail="Order not found or not authorized")
 

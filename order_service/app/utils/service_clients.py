@@ -8,8 +8,8 @@ from tenacity import retry, stop_after_attempt, wait_exponential
 logger = logging.getLogger(__name__)
 
 # Service URLs with fallbacks
-USER_SERVICE_URL = os.getenv("USER_SERVICE_URL", "http://localhost:8000")
-INVENTORY_SERVICE_URL = os.getenv("INVENTORY_SERVICE_URL", "http://localhost:8001")
+USER_SERVICE_URL = os.getenv("USER_SERVICE_URL", "http://user-service:8000")
+INVENTORY_SERVICE_URL = os.getenv("INVENTORY_SERVICE_URL", "http://inventory-service:8001")
 
 # Configure retry policy
 RETRY_POLICY = {
@@ -28,7 +28,7 @@ async def make_service_request(
     url = f"{service_url}{endpoint}"
     logger.info(f"Making {method} request to {url}")
     
-    async with httpx.AsyncClient(timeout=10.0) as client:
+    async with httpx.AsyncClient(timeout=30.0) as client:
         try:
             response = await client.request(method, url, **kwargs)
             logger.debug(f"Response from {url}: {response.status_code}")
@@ -47,12 +47,15 @@ async def make_service_request(
             )
 
 @retry(**RETRY_POLICY)
-async def get_user_by_id(user_id: int):
+async def get_user_by_id(user_id: int, token: str):
     """Get user details from user service"""
+    headers = {"Authorization": f"Bearer {token}"}
+
     response = await make_service_request(
         "GET",
         USER_SERVICE_URL,
-        f"/users/{user_id}"
+        f"/users/{user_id}",
+        headers=headers
     ) 
     
     if response.status_code == 404:

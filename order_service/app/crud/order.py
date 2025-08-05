@@ -19,11 +19,13 @@ async def get_all_orders(db: AsyncSession, user_id: int, role: str):
     return result.scalars().all()
 
 async def get_order_by_id(db: AsyncSession, order_id: int, user_id: int, role: str):
-    if role == "admin":
-        result = await db.get(Order, order_id)
-    else:
-        result = await db.execute(select(Order).where(Order.id == order_id, Order.user_id == user_id))
-    return result
+    stmt = select(Order).where(Order.id == order_id)
+
+    if role != "admin":
+        stmt = stmt.where(Order.user_id == user_id)
+
+    result = await db.execute(stmt)
+    return result.scalar_one_or_none()
 
 async def update_order(db: AsyncSession, order_id: int, order_data: OrderUpdate, user_id: int):
     order = await db.execute(select(Order).where(Order.user_id == user_id))
